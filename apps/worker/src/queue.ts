@@ -49,7 +49,7 @@ export async function claimNext(db: Db): Promise<Run | null> {
                where r2.state = 'running' and t2.project_id = t.project_id) < coalesce((select (p.settings->>'concurrency')::int from projects p where p.id = t.project_id), ${LIMITS.perProject})
         order by r.created_at
         limit 1
-        for update of r skip locked)
+        for update of r, t skip locked)
       returning id`);
     const id = res.rows[0]?.id;
     if (!id) return null;
