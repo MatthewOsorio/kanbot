@@ -19,6 +19,7 @@ import {
   screenshots,
   startColumnAgent,
   ticketLinks,
+  tickets,
 } from "@kanbot/shared/server";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -364,6 +365,16 @@ describe("build loop (M3 done criterion)", () => {
     );
     expect(prompt).toContain("<in_flight_tickets>");
     expect(prompt).toContain(`${project.keyPrefix}-1`);
+  });
+
+  it("skips a run whose ticket is locked by a move, instead of deadlocking with it", async () => {
+    const { ticket, move } = await setup("default");
+    await move("in_progress");
+    await db.transaction(async (tx) => {
+      await tx.select().from(tickets).where(eq(tickets.id, ticket.id)).for("update");
+      expect(await claimNext(db)).toBeNull();
+    });
+    expect((await claimNext(db))?.ticketId).toBe(ticket.id);
   });
 
   it("recreates a deleted worktree from its branch, keeping the commits", async () => {
